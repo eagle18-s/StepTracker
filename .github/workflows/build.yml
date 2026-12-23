@@ -51,7 +51,11 @@ jobs:
       - name: Build Main App (Debug APK)
         run: |
           cd StepTracker
-          gradle --no-daemon lintDebug testDebugUnitTest assembleDebug --stacktrace
+          if ! gradle --no-daemon lintDebug testDebugUnitTest assembleDebug --stacktrace; then
+            report="app/build/intermediates/lint_intermediate_text_report/debug/lint-results-debug.txt"
+            if [ -f "$report" ]; then cat "$report"; fi
+            exit 1
+          fi
 
       - name: Upload StepTracker APK
         uses: actions/upload-artifact@v4
@@ -64,7 +68,11 @@ jobs:
       - name: Build Broadcast App (Debug APK)
         run: |
           cd StepTrackerBroadcast
-          gradle --no-daemon lintDebug testDebugUnitTest assembleDebug --stacktrace
+          if ! gradle --no-daemon lintDebug testDebugUnitTest assembleDebug --stacktrace; then
+            report="app/build/intermediates/lint_intermediate_text_report/debug/lint-results-debug.txt"
+            if [ -f "$report" ]; then cat "$report"; fi
+            exit 1
+          fi
 
       - name: Upload StepTrackerBroadcast APK
         uses: actions/upload-artifact@v4
