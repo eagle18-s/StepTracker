@@ -8,46 +8,72 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-    - name: Extract Project Zips
-      run: |
-        unzip -o StepTracker.zip
-        unzip -o StepTrackerBroadcast.zip
+      - name: Extract Project Zips
+        run: |
+          unzip -o StepTracker.zip
+          unzip -o StepTrackerBroadcast.zip
 
-    - name: Inject Web Client ID into strings.xml
-      run: |
-        find . -name "strings.xml" -path "*/src/main/res/values/*" -exec sed -i 's/SİZİN_WEB_CLIENT_ID/600624936310-vjh82pio4figis8al4k6j7gmp4klk964.apps.googleusercontent.com/g' {} +
+      - name: Fix Web Client ID in strings.xml
+        run: |
+          find . -name "strings.xml" -path "*/src/main/res/values/*" \
+            -exec sed -i 's/YOUR_DEFAULT_WEB_CLIENT_ID/600624936310-vjh82pio4figis8al4k6j7gmp4klk964.apps.googleusercontent.com/g' {} +
+          # Köhnə placeholder da təmizlənsin
+          find . -name "strings.xml" -path "*/src/main/res/values/*" \
+            -exec sed -i 's/SİZİN_WEB_CLIENT_ID/600624936310-vjh82pio4figis8al4k6j7gmp4klk964.apps.googleusercontent.com/g' {} +
 
-    - name: Set up JDK 17
-      uses: actions/setup-java@v4
-      with:
-        java-version: '17'
-        distribution: 'temurin'
+      - name: Fix google-services.json names & locations
+        run: |
+          # Broadcast-dakı səhv adlı faylı düzəlt
+          if [ -f "StepTrackerBroadcast/app/google-services (1).json" ]; then
+            mv "StepTrackerBroadcast/app/google-services (1).json" "StepTrackerBroadcast/app/google-services.json"
+          fi
+          # Əgər kökdə varsa (yoxdursa heç nə olmur)
+          cp -n google-services.json StepTracker/app/ 2>/dev/null || true
+          cp -n google-services.json StepTrackerBroadcast/app/ 2>/dev/null || true
 
-    - name: Setup Precise Gradle
-      uses: gradle/actions/setup-gradle@v3
-      with:
-        gradle-version: '8.2'
+      - name: Add JitPack repository (MPAndroidChart üçün)
+        run: |
+          # settings.gradle-ə jitpack əlavə et
+          for f in $(find . -name "settings.gradle"); do
+            if ! grep -q "jitpack.io" "$f"; then
+              sed -i '/mavenCentral()/a\        maven { url "https://jitpack.io" }' "$f"
+            fi
+          done
 
-    - name: Fix Firebase JSON Location
-      run: |
-        # google-services.json faylını tətbiqin app qovluğunun içinə kopyalayır
-        cp google-services.json StepTracker/app/ || true
-        cp google-services.json StepTrackerBroadcast/app/ || true
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
 
-    - name: Build Main App with Global Gradle
-      run: |
-        BUILD_DIR=$(dirname $(find . -name "settings.gradle" | head -n 1))
-        cd "$BUILD_DIR"
-        gradle assembleDebug
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
-    - name: Upload APK Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: StepTracker-Main-App
-        path: |
-          **/build/outputs/apk/debug/*.apk
-          
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.2'
+
+      - name: Generate Gradle Wrapper (yoxdursa)
+        run: |
+          cd StepTracker
+          gradle wrapper --gradle-version 8.2
+
+      - name: Build Main App (Debug APK)
+        run: |
+          cd StepTracker
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: StepTracker-Debug-APK
+          path: |
+            StepTracker/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
