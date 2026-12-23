@@ -19,8 +19,16 @@ jobs:
         run: |
           unzip -tq StepTracker.zip
           unzip -o StepTracker.zip
+          unzip -tq StepTrackerBroadcast.zip
+          unzip -o StepTrackerBroadcast.zip
+          if [ -f "StepTrackerBroadcast/app/google-services (1).json" ]; then
+            mv "StepTrackerBroadcast/app/google-services (1).json" \
+              StepTrackerBroadcast/app/google-services.json
+          fi
           test -f StepTracker/app/google-services.json
           test -f StepTracker/app/build.gradle
+          test -f StepTrackerBroadcast/app/google-services.json
+          test -f StepTrackerBroadcast/app/build.gradle
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -45,10 +53,23 @@ jobs:
           cd StepTracker
           gradle --no-daemon assembleDebug --stacktrace
 
-      - name: Upload APK Artifact
+      - name: Build Broadcast App (Debug APK)
+        run: |
+          cd StepTrackerBroadcast
+          gradle --no-daemon assembleDebug --stacktrace
+
+      - name: Upload StepTracker APK
         uses: actions/upload-artifact@v4
         with:
           name: StepTracker-Debug-APK
           path: |
             StepTracker/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload StepTrackerBroadcast APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: StepTrackerBroadcast-Debug-APK
+          path: |
+            StepTrackerBroadcast/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
