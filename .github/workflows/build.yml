@@ -22,23 +22,19 @@ jobs:
         run: |
           find . -name "strings.xml" -path "*/src/main/res/values/*" \
             -exec sed -i 's/YOUR_DEFAULT_WEB_CLIENT_ID/600624936310-vjh82pio4figis8al4k6j7gmp4klk964.apps.googleusercontent.com/g' {} +
-          # Köhnə placeholder da təmizlənsin
           find . -name "strings.xml" -path "*/src/main/res/values/*" \
             -exec sed -i 's/SİZİN_WEB_CLIENT_ID/600624936310-vjh82pio4figis8al4k6j7gmp4klk964.apps.googleusercontent.com/g' {} +
 
       - name: Fix google-services.json names & locations
         run: |
-          # Broadcast-dakı səhv adlı faylı düzəlt
           if [ -f "StepTrackerBroadcast/app/google-services (1).json" ]; then
             mv "StepTrackerBroadcast/app/google-services (1).json" "StepTrackerBroadcast/app/google-services.json"
           fi
-          # Əgər kökdə varsa (yoxdursa heç nə olmur)
           cp -n google-services.json StepTracker/app/ 2>/dev/null || true
           cp -n google-services.json StepTrackerBroadcast/app/ 2>/dev/null || true
 
       - name: Add JitPack repository (MPAndroidChart üçün)
         run: |
-          # settings.gradle-ə jitpack əlavə et
           for f in $(find . -name "settings.gradle"); do
             if ! grep -q "jitpack.io" "$f"; then
               sed -i '/mavenCentral()/a\        maven { url "https://jitpack.io" }' "$f"
@@ -52,7 +48,11 @@ jobs:
           distribution: 'temurin'
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+
+      - name: Install required SDK packages
+        run: |
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
