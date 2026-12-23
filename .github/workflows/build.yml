@@ -41,6 +41,11 @@ jobs:
             fi
           done
 
+      - name: Remove debug applicationIdSuffix (Firebase package match)
+        run: |
+          sed -i '/applicationIdSuffix "\.debug"/d' StepTracker/app/build.gradle
+          sed -i '/versionNameSuffix "-debug"/d' StepTracker/app/build.gradle || true
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
