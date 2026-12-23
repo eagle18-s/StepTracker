@@ -51,7 +51,7 @@ jobs:
       - name: Build Main App (Debug APK)
         run: |
           cd StepTracker
-          gradle --no-daemon assembleDebug --stacktrace
+          gradle --no-daemon lintDebug testDebugUnitTest assembleDebug --stacktrace
 
       - name: Upload StepTracker APK
         uses: actions/upload-artifact@v4
@@ -64,7 +64,7 @@ jobs:
       - name: Build Broadcast App (Debug APK)
         run: |
           cd StepTrackerBroadcast
-          gradle --no-daemon assembleDebug --stacktrace
+          gradle --no-daemon lintDebug testDebugUnitTest assembleDebug --stacktrace
 
       - name: Upload StepTrackerBroadcast APK
         uses: actions/upload-artifact@v4
